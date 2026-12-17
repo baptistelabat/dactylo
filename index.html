@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>Dactylo</title>
+<meta name="claude:search" content="Dactylo est un tutoriel de dactylographie en français pour apprendre à taper sur un clavier AZERTY, à l'ordinateur ou au téléphone. On suit des leçons progressives, de la rangée de repos aux accents, majuscules et chiffres, et l'app mesure la vitesse en mots par minute et la précision. L'interface en noir et blanc imite un vieux Mac des années 1990, avec fenêtres rayées et clavier dessiné. Clone libre de type WinType ou Mavis Beacon.">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Silkscreen&display=swap" rel="stylesheet">
+<style>
+/* Esthétique : Mac 1 bit, noir sur blanc, fenêtres rayées. Volontairement monochrome dans les deux thèmes. */
+:root{color-scheme:light;--bg:#fff;--ink:#000;--mid:#7a7a7a;--pat:repeating-linear-gradient(0deg,#000 0 1px,#fff 1px 2px);--dither:conic-gradient(#000 25%,#fff 0 50%,#000 0 75%,#fff 0) 0 0/2px 2px}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--dither);color:var(--ink);font:20px/1.3 "VT323",ui-monospace,monospace;overflow-x:clip;-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#menubar{position:sticky;top:0;z-index:5;display:flex;gap:4px;align-items:center;height:34px;padding:0 10px;padding-top:env(safe-area-inset-top);background:#fff;border-bottom:2px solid #000;font-family:"Silkscreen",monospace;font-size:13px}
+#menubar button{background:none;border:0;padding:6px 10px;min-height:32px;cursor:pointer}
+#menubar button:hover,#menubar button:focus-visible{background:#000;color:#fff;outline:0}
+#menubar .logo{font-size:18px;padding:0 8px 0 2px}
+#clock{margin-left:auto;padding-right:4px}
+</style>
+<div id="menubar" role="menubar">
+  <span class="logo" aria-hidden="true">⌨</span>
+  <button id="mFile" role="menuitem">Leçons</button>
+  <button id="mFree" role="menuitem">Texte libre</button>
+  <button id="mHelp" role="menuitem">Aide</button>
+  <span id="clock"></span>
+</div>
+
+<style>
+main{max-width:1000px;margin:0 auto;padding:18px 14px 40px}
+.win{background:#fff;border:2px solid #000;box-shadow:4px 4px 0 #000;margin-bottom:22px}
+.title{position:relative;display:flex;align-items:center;justify-content:center;height:26px;border-bottom:2px solid #000;background:var(--pat);background-size:100% 2px;background-clip:content-box;padding:4px 6px}
+.title span{background:#fff;padding:0 10px;font-family:"Silkscreen",monospace;font-size:13px;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.title .close{position:absolute;left:10px;top:50%;width:16px;height:16px;margin-top:-8px;background:#fff;border:2px solid #000;padding:0;cursor:pointer}
+.title .close:focus-visible{outline:2px solid #000;outline-offset:2px}
+.body{padding:16px 18px}
+.btn{background:#fff;border:2px solid #000;border-radius:10px;padding:8px 18px;min-height:44px;cursor:pointer;font-size:20px}
+.btn.def{box-shadow:0 0 0 2px #fff,0 0 0 5px #000}
+.btn:active,.btn:focus-visible{background:#000;color:#fff;outline:0}
+h1{font:400 clamp(34px,7vw,52px)/1.05 "VT323",monospace;margin:0 0 6px}
+p{margin:0 0 10px;max-width:68ch}
+.muted{color:var(--mid)}
+</style>
+<main>
+
+<!-- ================= Écran : liste des leçons ================= -->
+<section id="vMenu">
+<style>
+#lessons{list-style:none;margin:0;padding:0;border:2px solid #000}
+#lessons li+li{border-top:1px solid #000}
+#lessons button{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:52px;padding:6px 12px;background:#fff;border:0;text-align:left;cursor:pointer}
+#lessons button:hover,#lessons button:focus-visible{background:#000;color:#fff;outline:0}
+#lessons .n{font-family:"Silkscreen",monospace;font-size:13px}
+#lessons .keys{display:block;font-size:17px;opacity:.75}
+#lessons .best{font-size:17px;text-align:right;white-space:nowrap}
+.intro{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:end;margin-bottom:14px}
+@media(max-width:600px){.intro{grid-template-columns:1fr}}
+</style>
+<div class="win">
+  <div class="title"><span>Dactylo — Leçons</span></div>
+  <div class="body">
+    <div class="intro">
+      <div>
+        <h1>Apprenez à taper sans regarder</h1>
+        <p>Treize leçons progressives pour le clavier AZERTY, de la rangée de repos jusqu'aux chiffres. Tapez le texte affiché : on n'avance qu'avec la bonne touche.</p>
+      </div>
+      <button class="btn def" id="resume">Continuer ▸</button>
+    </div>
+    <ol id="lessons"></ol>
+  </div>
+</div>
+</section>
+
+<!-- ================= Écran : exercice ================= -->
+<section id="vRun" hidden>
+<style>
+#stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:2px solid #000}
+#stats div{padding:6px 10px;border-left:1px solid #000;font-size:17px;line-height:1.1}
+#stats div:first-child{border-left:0}
+#stats b{display:block;font-weight:400;font-size:28px}
+#bar{height:10px;border-bottom:2px solid #000;background:#fff}
+#bar i{display:block;height:100%;width:0;background:var(--dither)}
+#stage{position:relative;padding:18px 18px 10px;cursor:text}
+#text{font:400 34px/1.45 "VT323",ui-monospace,monospace;height:calc(3 * 1.45em);overflow:hidden;white-space:pre-wrap;word-break:break-word;letter-spacing:.02em;scroll-behavior:smooth}
+#text span{position:relative}
+#text .ok{color:#000}
+#text .todo{color:var(--mid)}
+#text .cur{background:#000;color:#fff;animation:blink 1s steps(1) infinite}
+#text .err{text-decoration:underline wavy;text-underline-offset:4px}
+#text .cur.bad{animation:shake .18s}
+@keyframes blink{50%{background:#fff;color:#000;outline:2px solid #000}}
+@keyframes shake{25%{left:-3px}75%{left:3px}}
+#hint{display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between;padding:8px 18px 14px;font-size:19px}
+#tap{display:none}
+#trap{position:absolute;left:18px;top:18px;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0;background:transparent;color:transparent;caret-color:transparent}
+</style>
+<div class="win" id="runWin">
+  <div class="title"><button class="close" id="quit" aria-label="Fermer et revenir aux leçons"></button><span id="runTitle">Leçon</span></div>
+  <div id="stats" aria-live="off">
+    <div>Vitesse<b id="sWpm">0</b>mots/min</div>
+    <div>Précision<b id="sAcc">100</b>%</div>
+    <div>Erreurs<b id="sErr">0</b>&nbsp;</div>
+    <div>Temps<b id="sTime">0:00</b>&nbsp;</div>
+  </div>
+  <div id="bar"><i></i></div>
+  <div id="stage">
+    <input id="trap" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" aria-label="Zone de frappe">
+    <div id="text" aria-hidden="true"></div>
+  </div>
+  <div id="hint"><span id="finger">Posez les doigts sur la rangée de repos.</span><span id="tap" class="muted">Touchez le texte pour ouvrir le clavier</span></div>
+</div>
+
+<!-- Clavier AZERTY dessiné -->
+<style>
+#kbd{display:grid;gap:6px;padding:14px;user-select:none}
+.row{display:flex;gap:6px}
+.k{flex:1 1 0;height:52px;border:2px solid #000;border-radius:6px;background:#fff;display:flex;flex-direction:column;justify-content:space-between;padding:2px 6px;font-size:18px;line-height:1;box-shadow:0 3px 0 #000;position:relative}
+.k small{font-size:15px;opacity:.6}
+.k.wide{flex-grow:1.6}.k.wider{flex-grow:2.2}.k.space{flex-grow:7}
+.k.f1{background:#fff}.k.f2{background:repeating-linear-gradient(45deg,#fff 0 3px,#d0d0d0 3px 4px)}
+.k.f3{background:repeating-linear-gradient(-45deg,#fff 0 3px,#bcbcbc 3px 4px)}.k.f4{background:radial-gradient(#bbb 1px,#fff 1.5px) 0 0/5px 5px}
+.k.home::after{content:"";position:absolute;bottom:6px;left:50%;width:10px;margin-left:-5px;border-bottom:2px solid currentColor}
+.k.on{background:#000!important;color:#fff;transform:translateY(3px);box-shadow:none}
+.k.on small{opacity:.8}
+#legend{display:flex;flex-wrap:wrap;gap:6px 16px;padding:0 14px 14px;font-size:17px}
+#legend i{display:inline-block;width:18px;height:14px;border:2px solid #000;vertical-align:-2px;margin-right:6px}
+</style>
+<div class="win" id="kbdWin">
+  <div class="title"><span>Clavier AZERTY</span></div>
+  <div id="kbd"></div>
+  <div id="legend">
+    <span><i class="k f4"></i>auriculaire</span><span><i class="k f3"></i>annulaire</span><span><i class="k f2"></i>majeur</span><span><i class="k f1"></i>index</span><span class="muted">pouces : espace</span>
+  </div>
+</div>
+</section>
+
+<!-- ================= Écran : texte libre ================= -->
+<section id="vFree" hidden>
+<style>
+#freeTxt{width:100%;min-height:160px;font:20px/1.35 "VT323",monospace;border:2px solid #000;padding:10px;resize:vertical;background:#fff;color:#000}
+#freeTxt:focus-visible{outline:3px solid #000;outline-offset:2px}
+.acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
+</style>
+<div class="win">
+  <div class="title"><button class="close" id="freeClose" aria-label="Fermer"></button><span>Texte libre</span></div>
+  <div class="body">
+    <p>Collez ou tapez le texte sur lequel vous voulez vous entraîner : une lettre, un extrait de cours, vos propres notes.</p>
+    <textarea id="freeTxt" spellcheck="false">Le vent tourne au nord-ouest et la mer se creuse. Le voilier réduit la toile, prend un ris et garde son cap vers l'île. À bord, chacun connaît son rôle : barrer, régler, veiller.</textarea>
+    <div class="acts"><button class="btn def" id="freeGo">Commencer</button><button class="btn" id="freeBack">Annuler</button></div>
+  </div>
+</div>
+</section>
+</main>
+
+<!-- ================= Boîte de dialogue ================= -->
+<style>
+#dlgWrap{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:16px;background:rgba(255,255,255,.35)}
+#dlgWrap[hidden]{display:none}
+#dlg{width:min(460px,100%);margin:0}
+#dlg .body{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px}
+#dlg .icon{font-size:52px;line-height:1}
+#dlg dl{display:grid;grid-template-columns:auto auto;gap:2px 18px;margin:8px 0 0;font-size:20px}
+#dlg dd{margin:0;text-align:right}
+#dlg .acts{grid-column:1/-1;justify-content:flex-end;margin-top:4px}
+#dlgMsg{font-size:22px}
+</style>
+<div id="dlgWrap" hidden>
+  <div class="win" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgMsg">
+    <div class="body">
+      <div class="icon" id="dlgIcon" aria-hidden="true">☺</div>
+      <div><div id="dlgMsg"></div><div id="dlgBody"></div></div>
+      <div class="acts" id="dlgActs"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= Version téléphone ================= -->
+<style>
+@media (max-width:700px),(pointer:coarse) and (max-width:900px){
+  body{font-size:19px}
+  main{padding:10px 8px calc(20px + env(safe-area-inset-bottom))}
+  .win{box-shadow:3px 3px 0 #000;margin-bottom:12px}
+  #kbdWin{display:none}
+  #vRun .win{margin-bottom:0}
+  #text{font-size:29px;height:calc(3 * 1.45em)}
+  #stage{padding:12px 12px 6px}
+  #stats b{font-size:24px}
+  #stats div{padding:4px 6px;font-size:15px}
+  #hint{padding:6px 12px 10px;font-size:17px}
+  #finger{display:none}
+  #tap{display:inline}
+  #menubar{font-size:11px;gap:0}
+  #menubar button{padding:6px 7px}
+  #clock{display:none}
+  body.typing #menubar{display:none}
+  body.typing main{padding-top:6px}
+}
+</style>
+
+<script>
+{
+/* ---------- Données ---------- */
+const WORDS=("le la les un une des de du et est il elle on nous vous ils sur sous dans par pour avec sans mais ou donc car que qui quoi quand comme tout tous rien bien mal plus moins très peu trop assez encore jamais toujours ici là où déjà aussi alors après avant demain hier soir matin jour nuit mer vent voile mât cap port quai île sel sable dune lame houle flot ris foc bôme coque quille barre jusque fille fils mère père frère soeur ami amie maison salle lit sol mur dalle feu fumée lune ciel nuage pluie neige glace lac mare rive fleuve pont route rue ville jardin fleur arbre feuille herbe fruit pomme poire figue datte lait miel pain sucre café thé jus eau vin riz pâte soupe gâteau tarte jaune rouge vert bleu noir blanc gris rose doux dur long court haut bas grand petit vieux jeune neuf beau joli rapide lent fort faible sec mou chaud froid tiède calme fou sage juste faux vrai dire faire voir aller venir avoir être lire rire jouer parler marcher courir sauter tomber lever passer garder porter donner prendre mettre tenir sentir savoir pouvoir vouloir devoir aimer chanter danser nager voler rester entrer sortir monter dessus dessous devant derrière chaque quelque ensemble seul deux trois quatre cinq six sept huit dix cent mille élève été école leçon clavier touche doigt main frappe texte ligne mot lettre page livre carte plume encre table chaise fenêtre porte clé ça à où déçu reçu leçon façon garçon français voilà là-bas mêlé élan épée étoile année idée café thé côté forêt fête tête être même").split(" ");
+const SENT=[
+"Le marin hisse la grand-voile et borde l'écoute.",
+"Il fait beau ce matin, la mer est calme et le vent souffle du sud.",
+"Chaque jour, quelques minutes suffisent pour progresser.",
+"Les doigts restent sur la rangée de repos, les yeux sur l'écran.",
+"Le chat dort sur la chaise près de la fenêtre.",
+"Nous partirons demain à l'aube pour rejoindre l'île.",
+"Tapez lentement d'abord : la vitesse viendra avec la précision.",
+"Le facteur a déposé une lettre et deux colis devant la porte.",
+"Après la pluie, le jardin sent la terre mouillée et l'herbe fraîche.",
+"Le train de nuit traverse la plaine sous un ciel étoilé.",
+"Elle range ses livres, éteint la lampe et ferme le volet.",
+"Le boulanger prépare le pain avant que la ville ne se réveille.",
+"Un bon réglage de voile vaut mieux qu'un moteur bruyant.",
+"Les enfants jouent au ballon sur la place du village."];
+const CITIES="Paris Lyon Brest Nantes Lille Lorient Marseille Bordeaux Toulouse Rennes Nice Caen Dijon Metz".split(" ");
+const NAMES="Marie Louis Jeanne Paul Alice Hugo Emma Jules Rose Arthur Lina Noé".split(" ");
+const L=[
+ {t:"Rangée de repos",k:"qsdf jklm",nw:"qsdfjklm"},
+ {t:"Les index : g et h",k:"g h",nw:"gh"},
+ {t:"Rangée du haut : e et i",k:"e i",nw:"ei"},
+ {t:"Les index : r et u",k:"r u",nw:"ru"},
+ {t:"Les index : t et y",k:"t y",nw:"ty"},
+ {t:"Annulaires : z et o",k:"z o",nw:"zo"},
+ {t:"Auriculaires : a et p",k:"a p",nw:"ap"},
+ {t:"Rangée du bas",k:"w x c v b n",nw:"wxcvbn"},
+ {t:"Accents",k:"é è à ç ù",nw:"éèàçù"},
+ {t:"Ponctuation",k:", . ; : ! ? '",nw:",.;:!?'-"},
+ {t:"Majuscules",k:"Maj + lettre",mode:"caps"},
+ {t:"Chiffres",k:"Maj + 1 à 0",mode:"num"},
+ {t:"Phrases complètes",k:"tout le clavier",mode:"sent"}];
+const allowedAt=i=>{let s=new Set(" ");for(let j=0;j<=Math.min(i,9);j++)for(const c of L[j].nw||"")s.add(c);return s};
+
+/* Clavier AZERTY : [normal, maj], colonne pour le doigt */
+const ROWS=[
+ [["²",""],["&","1"],["é","2"],["\"","3"],["'","4"],["(","5"],["-","6"],["è","7"],["_","8"],["ç","9"],["à","0"],[")","°"],["=","+"]],
+ [["a","A"],["z","Z"],["e","E"],["r","R"],["t","T"],["y","Y"],["u","U"],["i","I"],["o","O"],["p","P"],["^","¨"],["$","£"]],
+ [["q","Q"],["s","S"],["d","D"],["f","F"],["g","G"],["h","H"],["j","J"],["k","K"],["l","L"],["m","M"],["ù","%"],["*","µ"]],
+ [["<",">"],["w","W"],["x","X"],["c","C"],["v","V"],["b","B"],["n","N"],[",","?"],[";","."],[":","/"],["!","§"]]];
+const FING=[
+ [4,4,3,2,1,1,1,1,2,3,4,4,4],
+ [4,3,2,1,1,1,1,2,3,4,4,4],
+ [4,3,2,1,1,1,1,2,3,4,4,4],
+ [4,4,3,2,1,1,1,1,2,3,4]];
+const HAND=(r,c)=>{const split=[6,5,5,6][r];return c<split?"g":"d"};
+const FN={1:"index",2:"majeur",3:"annulaire",4:"auriculaire"};
+const MAP={};
+ROWS.forEach((row,r)=>row.forEach(([a,b],c)=>{const id=`k${r}-${c}`,f=FING[r][c],h=HAND(r,c);MAP[a]={id,f,h,shift:false};if(b)MAP[b]={id,f,h,shift:true}}));
+MAP[" "]={id:"kspace",f:0,h:"",shift:false};
+const DEAD={"ê":"e","â":"a","î":"i","ô":"o","û":"u","ë":"e","ï":"i","ü":"u"};
+
+/* ---------- Utilitaires ---------- */
+const $=id=>document.getElementById(id);
+const rnd=a=>a[Math.random()*a.length|0];
+const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store={get(k,d){try{const v=localStorage.getItem("dactylo:"+k);return v?JSON.parse(v):d}catch{return d}},set(k,v){try{localStorage.setItem("dactylo:"+k,JSON.stringify(v))}catch{}}};
+let best=store.get("best",{});
+const isPhone=()=>matchMedia("(max-width:700px),(pointer:coarse) and (max-width:900px)").matches;
+
+/* ---------- Génération des exercices ---------- */
+function drill(pool,nw,len){let s="";for(let i=0;i<len;i++)s+=rnd(i%2?pool:nw);return s}
+function makeText(i){
+  const les=L[i],target=isPhone()?90:130;
+  let out=[];
+  if(les.mode==="sent"){const s=[...SENT].sort(()=>Math.random()-.5);while(out.join(" ").length<target)out.push(s.pop());return out.join(" ")}
+  if(les.mode==="caps"){while(out.join(" ").length<target){const r=Math.random();out.push(r<.35?rnd(CITIES):r<.6?rnd(NAMES):rnd(WORDS.filter(w=>!/[-']/.test(w))).replace(/^./,c=>c.toUpperCase()))}return out.join(" ")}
+  if(les.mode==="num"){const u=["km","kg","ans","jours","noeuds","mètres","euros","heures"];while(out.join(" ").length<target){const r=Math.random();out.push(r<.3?String(1900+(Math.random()*130|0)):r<.7?(1+Math.random()*99|0)+" "+rnd(u):String(Math.random()*10000|0))}return out.join(" ")}
+  const ok=allowedAt(i),nw=[...les.nw],pool=[...ok].filter(c=>c!==" "&&!",.;:!?'-".includes(c));
+  if(i===9){const p=[",",".",";",":","!","?"];const ws=WORDS.filter(w=>/^[a-zàâçéèêëîïôûùü]+$/.test(w));while(out.join(" ").length<target){let w=rnd(ws);const r=Math.random();if(r<.15)w=rnd(["l'île","l'eau","l'ami","l'école","l'arbre","l'année","l'idée","l'étoile","l'encre","d'abord","j'aime","n'est"]);else if(r<.25)w=rnd(["peut-être","c'est","aujourd'hui","grand-père","arc-en-ciel","qu'il","d'accord"]);else if(r<.55){const q=rnd(p);w+= ";:!?".includes(q)?" "+q:q}out.push(w)}return out.join(" ")}
+  const words=WORDS.filter(w=>[...w].every(c=>ok.has(c)));
+  const strong=words.filter(w=>[...w].some(c=>les.nw.includes(c)));
+  while(out.join(" ").length<target){
+    const useWord=words.length>=6&&Math.random()<(i<2?.3:.6);
+    out.push(useWord?rnd(strong.length>=3&&Math.random()<.7?strong:words):drill(pool,nw,3+(Math.random()*3|0)));
+  }
+  return out.join(" ");
+}
+
+/* ---------- État ---------- */
+let S=null,tick=null;
+const view=v=>{for(const x of["vMenu","vRun","vFree"])$(x).hidden=x!==v;document.body.classList.toggle("typing",v==="vRun")};
+
+/* ---------- Menu ---------- */
+function renderMenu(){
+  $("lessons").innerHTML=L.map((l,i)=>{const b=best[i];return `<li><button data-i="${i}"><span class="n">${String(i+1).padStart(2,"0")}</span><span>${esc(l.t)}<span class="keys">${esc(l.k)}</span></span><span class="best">${b?`✓ ${b.wpm} mpm · ${b.acc}%`:""}</span></button></li>`}).join("");
+  const next=L.findIndex((_,i)=>!best[i]);
+  $("resume").textContent=next<0?"Rejouer les phrases ▸":`Continuer : leçon ${next+1} ▸`;
+  $("resume").dataset.i=next<0?L.length-1:next;
+}
+$("lessons").addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(b)start(+b.dataset.i)});
+$("resume").addEventListener("click",e=>start(+e.currentTarget.dataset.i));
+
+/* ---------- Clavier ---------- */
+$("kbd").innerHTML=ROWS.map((row,r)=>`<div class="row">${r===1?'<div class="k wide"><small>⇥</small></div>':""}${r===2?'<div class="k wider"><small>verr. maj</small></div>':""}${r===3?'<div class="k wide" id="kshiftL"><small>⇧</small></div>':""}${row.map(([a,b],c)=>{const up=/[a-z]/.test(a)&&b===a.toUpperCase();return `<div class="k f${FING[r][c]}${(r===2&&[3,6].includes(c))?" home":""}" id="k${r}-${c}"><small>${up?"":esc(b)}</small><span>${esc(up?b:a)}</span></div>`}).join("")}${r===0?'<div class="k wide"><small>⌫</small></div>':""}${r===1?'<div class="k wide"><small>↵</small></div>':""}${r===3?'<div class="k wider" id="kshiftR"><small>⇧</small></div>':""}</div>`).join("")+`<div class="row"><div class="k wider"></div><div class="k space f1" id="kspace"></div><div class="k wider"></div></div>`;
+
+function lightKey(ch){
+  document.querySelectorAll(".k.on").forEach(k=>k.classList.remove("on"));
+  if(ch==null){$("finger").textContent="Terminé.";return}
+  let base=ch,pre="";
+  if(DEAD[ch]){base=DEAD[ch];pre=ch.match(/[ëïü]/)?"¨ (Maj + ^) puis ":"^ puis "}
+  const m=MAP[base]||MAP[base.toLowerCase()];
+  if(!m){$("finger").textContent=`Caractère : « ${ch} »`;return}
+  $(m.id)?.classList.add("on");
+  if(m.shift)$(m.h==="g"?"kshiftR":"kshiftL")?.classList.add("on");
+  const label=ch===" "?"espace":ch;
+  $("finger").textContent=m.f===0?"Espace : pouce":`« ${label} » : ${pre}${FN[m.f]} ${m.h==="g"?"gauche":"droit"}${m.shift?` + Maj ${m.h==="g"?"droite":"gauche"}`:""}`;
+}
+
+/* ---------- Exercice ---------- */
+function start(i,custom){
+  const txt=(custom??makeText(i)).replace(/\s+/g," ").replace(/[’‘]/g,"'").replace(/[“”«»]/g,'"').trim();
+  if(!txt)return;
+  S={i,custom:custom!=null,txt,pos:0,err:0,miss:{},errAt:new Set(),t0:0,done:false,consumed:0};
+  $("runTitle").textContent=custom!=null?"Texte libre":`Leçon ${i+1} — ${L[i].t}`;
+  $("text").innerHTML=[...txt].map((c,k)=>`<span id="c${k}" class="todo">${esc(c)}</span>`).join("");
+  view("vRun");paint();lightKey(txt[0]);updStats();
+  $("text").scrollTop=0;
+  focusTrap();
+}
+function focusTrap(){const t=$("trap");t.value="";S&&(S.consumed=0);t.focus({preventScroll:true})}
+function paint(){
+  const prev=document.querySelector("#text .cur");if(prev)prev.className=S.errAt.has(+prev.id.slice(1))?"ok err":"ok";
+  const cur=$("c"+S.pos);
+  if(cur){cur.className="cur"+(S.errAt.has(S.pos)?" err":"");const box=$("text"),lh=cur.offsetTop-box.offsetTop;const line=parseFloat(getComputedStyle(box).lineHeight);box.scrollTop=Math.max(0,Math.floor(lh/line-1)*line)}
+  $("bar").firstElementChild.style.width=(100*S.pos/S.txt.length)+"%";
+}
+function norm(c){return c==="’"||c==="‘"?"'":c==="\u00a0"?" ":c==="“"||c==="”"?'"':c}
+function key(raw){
+  if(!S||S.done)return;
+  const c=norm(raw);
+  if(c==="\n"||c==="\r")return;
+  if(!S.t0){S.t0=performance.now();tick=setInterval(updStats,500)}
+  const exp=S.txt[S.pos];
+  if(c===exp){S.pos++;paint();lightKey(S.txt[S.pos]);if(S.pos>=S.txt.length)finish()}
+  else{S.err++;S.miss[exp]=(S.miss[exp]||0)+1;S.errAt.add(S.pos);const cur=$("c"+S.pos);if(cur){cur.className="cur err";void cur.offsetWidth;cur.classList.add("bad")}if(navigator.vibrate&&isPhone())try{navigator.vibrate(30)}catch{}}
+  updStats();
+}
+function metrics(){const ms=S.t0?performance.now()-S.t0:0,min=ms/60000;return{wpm:min>0.02?Math.round(S.pos/5/min):0,acc:S.pos+S.err?Math.round(100*S.pos/(S.pos+S.err)):100,ms}}
+function updStats(){if(!S)return;const m=metrics(),s=Math.round(m.ms/1000);$("sWpm").textContent=m.wpm;$("sAcc").textContent=m.acc;$("sErr").textContent=S.err;$("sTime").textContent=`${s/60|0}:${String(s%60).padStart(2,"0")}`}
+
+/* Saisie : un champ caché reçoit la frappe (clavier physique, tactile, touches mortes) */
+const DEADK="^¨`´~";
+const trap=$("trap");
+function pull(composing){
+  if(!S)return;
+  let v=trap.value;
+  if(v.length<S.consumed){S.consumed=v.length;return}
+  let end=v.length;
+  if(composing&&DEADK.includes(v[end-1]))end--;
+  for(const ch of v.slice(S.consumed,end))key(ch);
+  S.consumed=end;
+  if(!composing&&v.length>40){trap.value="";S.consumed=0}
+}
+trap.addEventListener("input",e=>pull(e.isComposing));
+trap.addEventListener("compositionend",()=>setTimeout(()=>{pull(false);trap.value="";if(S)S.consumed=0}));
+trap.addEventListener("keydown",e=>{if(e.key==="Escape"){e.preventDefault();quit()}else if(e.key==="Enter"){e.preventDefault()}});
+$("stage").addEventListener("pointerup",focusTrap);
+document.addEventListener("keydown",e=>{if(!$("vRun").hidden&&document.activeElement!==trap&&$("dlgWrap").hidden&&e.key.length===1&&!e.ctrlKey&&!e.metaKey){trap.focus({preventScroll:true})}});
+
+function finish(){
+  S.done=true;clearInterval(tick);const m=metrics();lightKey(null);
+  let msg="Bravo !",icon="☺";
+  if(m.acc<90){msg="Ralentissez un peu";icon="!"}else if(m.acc>=97&&m.wpm>=30){msg="Excellent !";icon="★"}
+  if(!S.custom){const b=best[S.i];if(!b||m.wpm>b.wpm||(m.wpm===b.wpm&&m.acc>b.acc)){best[S.i]={wpm:m.wpm,acc:m.acc};store.set("best",best);if(b)msg="Nouveau record !"}}
+  const worst=Object.entries(S.miss).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([c,n])=>`« ${c===" "?"espace":esc(c)} » ×${n}`).join(", ");
+  const s=Math.round(m.ms/1000);
+  const acts=[["Recommencer",()=>S.custom?start(S.i,S.txt):start(S.i)]];
+  if(!S.custom&&S.i<L.length-1)acts.push(["Leçon suivante",()=>start(S.i+1),true]);
+  acts.push(["Leçons",quit]);
+  if(S.custom||S.i===L.length-1)acts[0][2]=true;
+  dialog(icon,msg,`<dl><dt>Vitesse</dt><dd>${m.wpm} mots/min</dd><dt>Précision</dt><dd>${m.acc} %</dd><dt>Erreurs</dt><dd>${S.err}</dd><dt>Temps</dt><dd>${s/60|0} min ${s%60} s</dd></dl>${worst?`<p class="muted" style="margin-top:8px">À retravailler : ${worst}</p>`:""}`,acts);
+}
+function quit(){if(tick)clearInterval(tick);S=null;closeDlg();trap.blur();renderMenu();view("vMenu");scrollTo(0,0)}
+$("quit").addEventListener("click",quit);
+
+/* ---------- Dialogue ---------- */
+function dialog(icon,msg,html,acts){
+  $("dlgIcon").textContent=icon;$("dlgMsg").textContent=msg;$("dlgBody").innerHTML=html;
+  $("dlgActs").innerHTML=acts.map(([t,,d],k)=>`<button class="btn${d?" def":""}" data-k="${k}">${esc(t)}</button>`).join("");
+  $("dlgActs").onclick=e=>{const b=e.target.closest("button");if(b){closeDlg();acts[+b.dataset.k][1]()}};
+  $("dlgWrap").hidden=false;trap.blur();
+  ($("dlgActs").querySelector(".def")||$("dlgActs").firstElementChild).focus();
+}
+function closeDlg(){$("dlgWrap").hidden=true}
+$("dlgWrap").addEventListener("keydown",e=>{if(e.key==="Escape"){closeDlg();quit()}});
+
+/* ---------- Menus ---------- */
+$("mFile").addEventListener("click",quit);
+$("mFree").addEventListener("click",()=>{if(tick)clearInterval(tick);S=null;view("vFree");$("freeTxt").focus()});
+$("freeGo").addEventListener("click",()=>{const t=$("freeTxt").value;store.set("free",t);start(0,t)});
+for(const id of["freeBack","freeClose"])$(id).addEventListener("click",quit);
+const savedFree=store.get("free",null);if(savedFree)$("freeTxt").value=savedFree;
+$("mHelp").addEventListener("click",()=>dialog("?","Comment ça marche",`<p style="margin-top:8px">Tapez le texte affiché. La touche à frapper est en noir sur le clavier, avec le doigt à utiliser. Une erreur est soulignée et il faut taper le bon caractère pour avancer.</p><p>Sur téléphone, touchez le texte pour ouvrir le clavier. La vitesse est comptée en mots de 5 caractères par minute.</p><p class="muted">Échap : revenir aux leçons.</p>`,[["OK",()=>S&&focusTrap(),true]]));
+
+/* Horloge façon barre de menus */
+const clk=()=>{const d=new Date();$("clock").textContent=d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})};clk();setInterval(clk,15000);
+
+renderMenu();view("vMenu");
+}
+</script>
+</body>
+</html>
